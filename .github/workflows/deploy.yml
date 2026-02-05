@@ -1,0 +1,29 @@
+name: CI/CD pour Flask
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            mkdir -p ~/flask_app
+            cd ~/flask_app
+            python3 -m venv venv
+            source venv/bin/activate
+            pip install -r requirements.txt
+            # Tue l'ancien processus s'il existe
+            fuser -k 5001/tcp || true
+            # Lance l'app en arrière-plan
+            nohup venv/bin/python run.py > flask.log 2>&1 &
